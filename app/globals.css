@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --font-syne: var(--font-syne), sans-serif;
+  --font-sans: var(--font-inter), sans-serif;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #000000;
+}
+
+* {
+  border-radius: 0px !important;
+  box-sizing: border-box;
+}
+
+/* Ensure focus outline is custom and extremely sharp, per constraints */
+*:focus-visible {
+  outline: 2px solid #000000 !important;
+  outline-offset: 2px !important;
+}
+
+html, body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* Custom editorial scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #ffffff;
+  border-left: 1px solid #000000;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #000000;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #000000;
+}
+
+/* Tracking utility for Syne headers */
+.tracking-tight-titles {
+  letter-spacing: -0.04em;
+}
+
+.tracking-wide-labels {
+  letter-spacing: 0.18em;
+}
+
+/* Custom inputs styling */
+.mug-input-bottom {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #e5e5e5;
+  transition: border-bottom-color 200ms ease;
+}
+
+.mug-input-bottom:focus {
+  outline: none !important;
+  border-bottom: 2px solid #000000;
+}
+
+/* Animate inputs on hover/focus */
+.mug-border-hover-focus {
+  border-bottom: 1px solid #888888;
+}
+.mug-border-hover-focus:focus {
+  border-bottom: 2px solid #000000;
+}
