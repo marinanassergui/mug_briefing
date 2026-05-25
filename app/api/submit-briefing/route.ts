@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fullBriefingSchema } from "@/lib/schemas";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 
 const resendApiKey = process.env.RESEND_API_KEY || "";
@@ -8,6 +8,19 @@ const studioEmail = process.env.STUDIO_EMAIL || "contato@mug.studio";
 
 // Initialize Resend if key exists
 const resend = resendApiKey ? new Resend(resendApiKey) : null;
+
+// Initialize Supabase Service Role (Admin) client to bypass Row Level Security (RLS) policies on the server side
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+
+const supabaseAdmin = (supabaseUrl && serviceRoleKey)
+  ? createClient(supabaseUrl, serviceRoleKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    })
+  : null;
 
 export async function POST(req: NextRequest) {
   try {
@@ -38,13 +51,11 @@ export async function POST(req: NextRequest) {
     const referer = req.headers.get("referer") || "";
 
     // 4. Save to Supabase (if configured)
-    const isSupabaseConfigured =
-      process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
+    const isSupabaseConfigured = !!supabaseAdmin;
     let dbResult = null;
 
-    if (isSupabaseConfigured) {
-      const { data: insertedData, error: dbError } = await supabase
+    if (isSupabaseConfigured && supabaseAdmin) {
+      const { data: insertedData, error: dbError } = await supabaseAdmin
         .from("briefings")
         .insert([
           {
@@ -71,10 +82,10 @@ export async function POST(req: NextRequest) {
             platform: data.platform,
             custom_platform: data.custom_platform,
             timeline: data.timeline,
-            deadline: data.deadline ? new Date(data.deadline) : null,
+            deadline: data.deadline && data.deadline.trim() !== "" ? new Date(data.deadline) : null,
             budget_range: data.budget_range,
             additional_info: data.additional_info,
-            attachments: JSON.stringify(data.attachments),
+            attachments: data.attachments || [], // Native Array insertion for JSONB
             ip_address: ip,
             user_agent: userAgent,
             referer: referer,
@@ -86,8 +97,7 @@ export async function POST(req: NextRequest) {
 
       if (dbError) {
         console.error("Erro ao salvar briefing no Supabase:", dbError);
-        // We will continue even if DB insertion fails on unconfigured local databases to prevent UX crashes,
-        // but throw or log if it was supposed to work.
+        throw new Error(dbError.message || "Erro no banco de dados.");
       } else {
         dbResult = insertedData;
       }
